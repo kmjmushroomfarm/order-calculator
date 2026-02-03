@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KMJ Mushroom Chicharon Order Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-900">
+  <div class="max-w-xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-2xl font-semibold">KMJ Mushroom Chicharon Order Calculator</h1>
+      <p class="text-sm text-slate-600 mt-1">
+        Enter how many packs you want to order and see how much you need to pay.
+      </p>
+      <p class="text-xs text-rose-700 mt-1">
+        Disclaimer: Price may change without prior notice.
+      </p>
+    </header>
+
+    <main class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+      <div class="space-y-4">
+        <div>
+          <label for="packs" class="text-sm font-medium">Number of packs</label>
+          <div class="flex items-center gap-3 mt-1">
+            <input id="packs" type="number" min="0" step="1" placeholder="Enter packs"
+              class="w-full px-3 py-2 border rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-200" />
+          </div>
+          <p id="hint" class="text-xs text-slate-600 mt-1">Minimum order is 40 packs.</p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <div class="text-xs text-slate-600">Price per pack</div>
+              <div id="unit" class="text-xl font-semibold mt-1">—</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-600">Total payment</div>
+              <div id="total" class="text-xl font-semibold mt-1">—</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-600">Note</div>
+              <div class="text-sm text-slate-700 mt-1">Wala pa na-apil ang delivery fee ani.</div>
+            </div>
+          </div>
+
+          <div id="band" class="text-xs text-slate-600 mt-3"></div>
+          <div id="warning" class="text-sm text-rose-700 mt-2"></div>
+        </div>
+
+        <div class="text-xs text-slate-600">
+          Pricing rules:<br>
+          • 40–50 packs: ₱50 each<br>
+          • 50–100 packs: from ₱50 down to ₱44 (linear)<br>
+          • 100–200 packs: from ₱44 down to ₱38<br>
+          • 200+ packs: ₱38 each
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const QMIN = 40;
+
+      const packsEl = document.getElementById("packs");
+      const hintEl = document.getElementById("hint");
+      const unitEl = document.getElementById("unit");
+      const totalEl = document.getElementById("total");
+      const bandEl = document.getElementById("band");
+      const warningEl = document.getElementById("warning");
+
+      function php(n) {
+        return "₱" + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function clamp(x, lo, hi) {
+        return Math.max(lo, Math.min(hi, x));
+      }
+
+      // Pricing rule:
+      // 40–50: ₱50
+      // 50–100: linear from 50 to 44
+      // 100–200: linear from 44 to 38
+      // 200+: ₱38
+      function priceFor(q) {
+        if (q <= 50) return 50;
+
+        if (q > 50 && q <= 100) {
+          const t = (q - 50) / (100 - 50);
+          return lerp(50, 44, t);
+        }
+
+        if (q > 100 && q < 200) {
+          const t = (q - 100) / (200 - 100);
+          return lerp(44, 38, t);
+        }
+
+        return 38;
+      }
+
+      function update() {
+        let q = Number(packsEl.value);
+
+        // Allow empty input
+        if (packsEl.value === "") {
+          unitEl.textContent = "—";
+          totalEl.textContent = "—";
+          bandEl.textContent = "";
+          warningEl.textContent = "";
+          return;
+        }
+
+        q = Math.floor(q);
+        if (!Number.isFinite(q)) q = 0;
+
+        let displayQ = q;
+        let showWarning = false;
+
+        if (q < QMIN) {
+          displayQ = q; // keep user value
+          showWarning = true;
+        }
+
+        const p = priceFor(Math.max(q, QMIN));
+        const total = Math.max(q, QMIN) * p;
+
+        unitEl.textContent = php(p);
+        totalEl.textContent = php(total);
+
+        if (q < QMIN) {
+          warningEl.textContent = "Dili mi ga-deliver ug less than 40 packs nga order.";
+          bandEl.textContent = "Price shown is ₱50 per pack (minimum order rule applies).";
+        } else if (q <= 50) {
+          warningEl.textContent = "";
+          bandEl.textContent = "Price range: 40–50 packs (₱50 per pack).";
+        } else if (q <= 100) {
+          warningEl.textContent = "";
+          bandEl.textContent = "Price range: 50–100 packs.";
+        } else if (q < 200) {
+          warningEl.textContent = "";
+          bandEl.textContent = "Price range: 100–200 packs.";
+        } else {
+          warningEl.textContent = "";
+          bandEl.textContent = "Price range: 200+ packs (₱38 per pack).";
+        }
+
+        hintEl.textContent = "Minimum order is 40 packs.";
+      }
+
+      packsEl.addEventListener("input", update);
+      packsEl.addEventListener("change", update);
+
+      update();
+    })();
+  </script>
+</body>
+</html>
